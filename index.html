@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mic test">
+<meta name="theme-color" content="#0d3527">
+<title>Commander mic test</title>
+<style>
+:root{color-scheme:dark;--bg:#0d3527;--panel:#134433;--line:#22604a;--ink:#f3efe4;--dim:#a9c2b6;--rec:#ff4a3d;--ok:#7ee0a6;--warn:#ffc94a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);max-width:720px;margin:0 auto}
+h1{font-size:22px;line-height:1.1;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.light{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.dot{width:14px;height:14px;border-radius:50%;background:#55705f;flex:none}
+.on .dot{background:var(--rec);box-shadow:0 0 0 0 var(--rec);animation:pulse 1.6s infinite}
+.restart .dot{background:var(--warn)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ff4a3d99}70%{box-shadow:0 0 0 12px #ff4a3d00}100%{box-shadow:0 0 0 0 #ff4a3d00}}
+@media(prefers-reduced-motion:reduce){.on .dot{animation:none}}
+button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:48px;padding:10px 16px;background:var(--panel);font-weight:600;cursor:pointer}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#go{width:100%;min-height:84px;font-size:24px;background:var(--ok);color:#0b2a1f}
+#go.stop{background:var(--rec);color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--panel);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--dim)}
+#interim{min-height:3em;padding:12px;border-radius:12px;background:#0a2a1f;color:var(--dim);font-size:20px;line-height:1.3;font-style:italic}
+#lines{margin:10px 0 0;padding:0;list-style:none;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#lines li{padding:8px 2px;border-bottom:1px solid var(--line);font-size:18px}
+#lines li time{color:var(--dim);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}
+#lines li.mark{color:var(--warn);font-weight:600}
+#lines li.sys{color:var(--dim);font-size:14px}
+details{margin-top:14px;background:var(--panel);border-radius:12px;padding:10px 12px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:15px}
+input{font:inherit;font-size:16px;width:6em;padding:8px;border-radius:10px;border:1px solid var(--line);background:#0a2a1f;color:var(--ink)}
+#log{font-size:13px;color:var(--dim);max-height:30vh;overflow-y:auto;margin:6px 0 0;padding:0;list-style:none}
+#log li{padding:3px 0}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+#msg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--ink);color:#0b2a1f;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#msg.show{opacity:1}
+#confirm{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}
+#confirm.show{display:flex}
+#confirm div{background:var(--panel);border-radius:16px;padding:18px;max-width:340px}
+#confirm p{margin:0 0 14px}
+#confirm .row{grid-template-columns:1fr 1fr}
+#nosupport{display:none;background:#5a1d17;border-radius:12px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mic test</h1>
+  <div class="light" id="light"><span class="dot"></span><span id="state">Off</span></div>
+</header>
+
+<div id="nosupport">This browser has no built-in speech recognition. Open this page in Safari on iPhone, over https.</div>
+
+<button id="go">Start listening</button>
+
+<div class="stats">
+  <div class="stat"><b id="sElapsed">0:00:00</b><span>Session</span></div>
+  <div class="stat"><b id="sUp">–</b><span>Time listening</span></div>
+  <div class="stat"><b id="sRestarts">0</b><span>Auto restarts</span></div>
+  <div class="stat"><b id="sGap">–</b><span>Longest gap</span></div>
+  <div class="stat"><b id="sErrors">0</b><span>Errors</span></div>
+  <div class="stat"><b id="sWords">0</b><span>Words heard</span></div>
+</div>
+
+<div id="interim" aria-live="polite"></div>
+<div class="row">
+  <button id="mark">Mark a play</button>
+  <button id="copy">Copy report</button>
+  <button id="share">Share / save</button>
+</div>
+<ul id="lines"></ul>
+
+<details>
+  <summary>Game notes and battery</summary>
+  <label>Battery at start (%) <input id="batStart" inputmode="numeric" type="number" min="0" max="100"></label>
+  <label>Battery at end (%) <input id="batEnd" inputmode="numeric" type="number" min="0" max="100"></label>
+  <p class="note">Mode: <span id="mode"></span> · Screen awake: <span id="wake">not yet</span></p>
+  <p class="note">Tap "Mark a play" each time anyone plays a card, so you can later count how many plays the transcript caught.</p>
+</details>
+
+<details>
+  <summary>Event log</summary>
+  <ul id="log"></ul>
+</details>
+
+<div class="row" style="grid-template-columns:1fr">
+  <button id="reset">New session</button>
+</div>
+
+<div id="confirm" role="dialog" aria-modal="true"><div>
+  <p>Clear this session's transcript and log? Copy or share the report first if you want to keep it.</p>
+  <div class="row"><button id="cNo">Keep it</button><button id="cYes" style="background:var(--rec);color:#fff">Clear</button></div>
+</div></div>
+<div id="msg" role="status"></div>
+
+<script>
+{
+const KEY = 'micTest.v1';
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const WATCHDOG_MS = 30000;
+
+const fresh = () => ({
+  id: Date.now().toString(36), created: Date.now(), firstStart: null, lastActive: null,
+  listenMs: 0, restarts: 0, watchdogs: 0, errors: {}, longestGapMs: 0, words: 0, marks: 0,
+  batStart: '', batEnd: '', lines: [], events: []
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
+
+let rec = null, want = false, live = false, liveSince = 0, endedAt = 0, lastEvent = 0, wakeLock = null, saveT = 0;
+
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 300); };
+const clock = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
+const dur = ms => { const s = Math.floor(ms/1000); return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+const secs = ms => ms < 60000 ? `${(ms/1000).toFixed(1)}s` : dur(ms);
+const toast = t => { const m = $('msg'); m.textContent = t; m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 1800); };
+const mode = navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'Home screen app' : 'Safari tab';
+
+function logEvent(type, detail = '') {
+  S.events.push({t: Date.now(), type, detail});
+  const li = document.createElement('li');
+  li.textContent = `${clock(Date.now())}  ${type}${detail ? ' – ' + detail : ''}`;
+  $('log').prepend(li);
+  save();
+}
+
+function addLine(text, kind = 'speech', t = Date.now(), store = true) {
+  if (store) S.lines.push({t, text, kind});
+  const li = document.createElement('li');
+  li.className = kind;
+  const tm = document.createElement('time'); tm.textContent = clock(t);
+  li.append(tm, document.createTextNode(text));
+  $('lines').prepend(li);
+  if (store) save();
+}
+
+function setLight(st) {
+  $('light').className = 'light ' + (st === 'Listening' ? 'on' : st === 'Restarting' ? 'restart' : '');
+  $('state').textContent = st;
+  $('go').textContent = want ? 'Stop listening' : (S.firstStart ? 'Resume listening' : 'Start listening');
+  $('go').classList.toggle('stop', want);
+}
+
+function render() {
+  const now = Date.now();
+  const listen = S.listenMs + (live ? now - liveSince : 0);
+  const span = S.firstStart ? (S.lastActive && !want ? S.lastActive : now) - S.firstStart : 0;
+  $('sElapsed').textContent = dur(span);
+  $('sUp').textContent = span > 0 ? Math.min(100, Math.round(listen / span * 100)) + '%' : '–';
+  $('sRestarts').textContent = S.restarts;
+  $('sGap').textContent = S.longestGapMs ? secs(S.longestGapMs) : '–';
+  $('sErrors').textContent = Object.values(S.errors).reduce((a, b) => a + b, 0);
+  $('sWords').textContent = S.words;
+  if (want) S.lastActive = now;
+}
+
+function build() {
+  const r = new SR();
+  r.lang = 'en-US';
+  r.continuous = true;
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+  r.onstart = () => {
+    live = true; liveSince = lastEvent = Date.now();
+    if (endedAt) {
+      const gap = liveSince - endedAt;
+      if (gap > S.longestGapMs) S.longestGapMs = gap;
+      logEvent('listening again', `gap ${secs(gap)}`);
+    } else logEvent('listening');
+    endedAt = 0;
+    setLight('Listening');
+  };
+  r.onresult = e => {
+    lastEvent = Date.now();
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i], text = res[0].transcript.trim();
+      if (res.isFinal) {
+        if (text) { addLine(text); S.words += text.split(/\s+/).length; }
+      } else interim += res[0].transcript;
+    }
+    $('interim').textContent = interim;
+  };
+  r.onspeechstart = r.onaudiostart = () => { lastEvent = Date.now(); };
+  r.onerror = e => {
+    S.errors[e.error] = (S.errors[e.error] || 0) + 1;
+    logEvent('error', e.error + (e.message ? ': ' + e.message : ''));
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      want = false;
+      addLine('Microphone or speech recognition was refused. Check Settings › Safari › Microphone, and that Siri & Dictation is on.', 'sys');
+    }
+  };
+  r.onend = () => {
+    if (live) { S.listenMs += Date.now() - liveSince; live = false; }
+    endedAt = Date.now();
+    $('interim').textContent = '';
+    logEvent('stopped', want ? 'restarting' : 'by you');
+    save();
+    if (want) { setLight('Restarting'); setTimeout(startRec, 250); }
+    else { rec = null; setLight('Off'); release(); }
+  };
+  return r;
+}
+
+function startRec(isRetry) {
+  if (!want) return;
+  try {
+    rec = rec || build();
+    rec.start();
+    if (isRetry !== 'user') S.restarts++;
+  } catch (err) {
+    if (err.name === 'InvalidStateError') return; // already running
+    logEvent('start failed', err.message);
+    rec = null;
+    setTimeout(() => startRec(), 1000);
+  }
+  render();
+}
+
+async function wake() {
+  if (!('wakeLock' in navigator)) { $('wake').textContent = 'not supported here'; return; }
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    $('wake').textContent = 'yes';
+    wakeLock.addEventListener('release', () => { $('wake').textContent = 'released'; });
+  } catch (err) { $('wake').textContent = 'refused (' + err.name + ')'; logEvent('screen awake refused', err.name); }
+}
+function release() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+
+$('go').onclick = () => {
+  if (!SR) { toast('No speech recognition in this browser'); return; }
+  if (want) {
+    want = false;
+    try { rec && rec.stop(); } catch {}
+    setLight('Off');
+    return;
+  }
+  want = true;
+  if (!S.firstStart) { S.firstStart = Date.now(); addLine(`Session started · ${mode}`, 'sys'); }
+  else addLine('Resumed by you', 'sys');
+  setLight('Restarting');
+  startRec('user');
+  wake();
+};
+
+$('mark').onclick = () => { S.marks++; addLine(`Play marked (#${S.marks})`, 'mark'); toast(`Marked play #${S.marks}`); };
+
+function report() {
+  const span = S.firstStart ? (S.lastActive || Date.now()) - S.firstStart : 0;
+  const listen = S.listenMs + (live ? Date.now() - liveSince : 0);
+  const errs = Object.entries(S.errors).map(([k, v]) => `${k} ×${v}`).join(', ') || 'none';
+  const bat = S.batStart !== '' && S.batEnd !== '' ? `${S.batStart}% → ${S.batEnd}% (${S.batStart - S.batEnd} points)` : 'not recorded';
+  const ua = navigator.userAgent;
+  return [
+    'COMMANDER MIC TEST REPORT',
+    `Session ${S.id} · ${S.firstStart ? new Date(S.firstStart).toLocaleString() : 'not started'}`,
+    `Mode: ${mode}`,
+    `Device: ${ua}`,
+    `Session length: ${dur(span)}`,
+    `Time listening: ${dur(listen)} (${span ? Math.round(listen / span * 100) : 0}%)`,
+    `Auto restarts: ${S.restarts} · watchdog restarts: ${S.watchdogs}`,
+    `Longest gap: ${S.longestGapMs ? secs(S.longestGapMs) : 'none'}`,
+    `Errors: ${errs}`,
+    `Words heard: ${S.words} · plays marked: ${S.marks}`,
+    `Battery: ${bat}`,
+    '',
+    'TRANSCRIPT',
+    ...S.lines.map(l => `${clock(l.t)}  ${l.kind === 'mark' ? '>> ' : l.kind === 'sys' ? '-- ' : ''}${l.text}`),
+    '',
+    'EVENTS',
+    ...S.events.map(e => `${clock(e.t)}  ${e.type}${e.detail ? ' – ' + e.detail : ''}`)
+  ].join('\n');
+}
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(report()); toast('Report copied'); }
+  catch { toast('Copy was blocked. Try Share.'); }
+};
+
+$('share').onclick = async () => {
+  const text = report();
+  const name = `mic-test-${new Date().toISOString().slice(0, 10)}-${S.id}.txt`;
+  const file = new File([text], name, {type: 'text/plain'});
+  try {
+    if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], title: 'Mic test report'});
+    else if (navigator.share) await navigator.share({title: 'Mic test report', text});
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+  } catch (err) { if (err.name !== 'AbortError') toast('Share failed. Try Copy.'); }
+};
+
+$('batStart').value = S.batStart; $('batEnd').value = S.batEnd;
+$('batStart').oninput = e => { S.batStart = e.target.value; save(); };
+$('batEnd').oninput = e => { S.batEnd = e.target.value; save(); };
+
+$('reset').onclick = () => $('confirm').classList.add('show');
+$('cNo').onclick = () => $('confirm').classList.remove('show');
+$('cYes').onclick = () => {
+  want = false; try { rec && rec.abort(); } catch {}
+  rec = null; live = false; endedAt = 0;
+  S = fresh(); save();
+  $('lines').innerHTML = ''; $('log').innerHTML = ''; $('interim').textContent = '';
+  $('batStart').value = ''; $('batEnd').value = '';
+  $('confirm').classList.remove('show');
+  setLight('Off'); render(); toast('New session');
+};
+
+// Watchdog: Safari can go quiet without firing "end". If nothing has come in for a while, force a restart.
+setInterval(() => {
+  render();
+  if (want && live && Date.now() - lastEvent > WATCHDOG_MS) {
+    S.watchdogs++;
+    logEvent('watchdog', `nothing heard for ${WATCHDOG_MS / 1000}s, restarting`);
+    lastEvent = Date.now();
+    try { rec.abort(); } catch {}
+  }
+}, 1000);
+
+document.addEventListener('visibilitychange', () => {
+  logEvent(document.hidden ? 'page hidden' : 'page visible');
+  if (!document.hidden && want) {
+    wake();
+    if (!live) startRec();
+  }
+});
+
+// Restore saved session on load (listening needs a tap to begin again).
+$('mode').textContent = mode;
+for (const l of S.lines) addLine(l.text, l.kind, l.t, false);
+for (const e of S.events) { const li = document.createElement('li'); li.textContent = `${clock(e.t)}  ${e.type}${e.detail ? ' – ' + e.detail : ''}`; $('log').prepend(li); }
+if (S.firstStart) addLine('Page reloaded. Tap Resume listening to continue.', 'sys', Date.now(), false);
+if (!SR) $('nosupport').style.display = 'block';
+setLight('Off');
+render();
+}
+</script>
+</body>
+</html>
