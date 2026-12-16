@@ -6,149 +6,423 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mic test">
+<meta name="apple-mobile-web-app-title" content="Commander">
 <meta name="theme-color" content="#0d3527">
 <title>Commander mic test</title>
 <style>
-:root{color-scheme:dark;--bg:#0d3527;--panel:#134433;--line:#22604a;--ink:#f3efe4;--dim:#a9c2b6;--rec:#ff4a3d;--ok:#7ee0a6;--warn:#ffc94a}
-*{box-sizing:border-box;min-width:0}
+:root{color-scheme:dark;--bg:#0d3527;--panel:#134433;--line:#22604a;--ink:#f3efe4;--dim:#a9c2b6;--rec:#ff4a3d;--ok:#7ee0a6;--warn:#ffc94a;--deep:#0a2a1f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 14px);max-width:720px;margin:0 auto}
+body{padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 84px) calc(env(safe-area-inset-left) + 12px);max-width:720px;margin:0 auto}
 h1{font-size:22px;line-height:1.1;margin:0}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.light{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
-.dot{width:14px;height:14px;border-radius:50%;background:#55705f;flex:none}
-.on .dot{background:var(--rec);box-shadow:0 0 0 0 var(--rec);animation:pulse 1.6s infinite}
+h2{font-size:18px;margin:0 0 10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:48px;padding:10px 14px;background:var(--panel);font-weight:600;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.pill{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:#55705f;flex:none}
+.on .dot{background:var(--rec);animation:pulse 1.6s infinite}
 .restart .dot{background:var(--warn)}
-@keyframes pulse{0%{box-shadow:0 0 0 0 #ff4a3d99}70%{box-shadow:0 0 0 12px #ff4a3d00}100%{box-shadow:0 0 0 0 #ff4a3d00}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ff4a3d99}70%{box-shadow:0 0 0 10px #ff4a3d00}100%{box-shadow:0 0 0 0 #ff4a3d00}}
 @media(prefers-reduced-motion:reduce){.on .dot{animation:none}}
-button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:48px;padding:10px 16px;background:var(--panel);font-weight:600;cursor:pointer}
-button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
-#go{width:100%;min-height:84px;font-size:24px;background:var(--ok);color:#0b2a1f}
+
+/* table */
+.turnbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.turnbar .act{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15;text-align:left;background:var(--c,#134433);color:#fff}
+.turnbar .act small{font-size:13px;opacity:.85;font-weight:500}
+.turnbar .act b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.next{background:var(--ok);color:#0b2a1f}
+.mark{background:var(--warn);color:#2a1d00}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{border-radius:18px;background:color-mix(in srgb,var(--c) 38%,#0a2a1f);border:3px solid transparent;display:flex;flex-direction:column;overflow:hidden}
+.tile.on{border-color:var(--c);box-shadow:0 0 0 2px #fff3 inset}
+.tile.lethal{border-color:var(--rec);border-style:dashed}
+.tile .nm{background:none;border-radius:0;min-height:44px;padding:8px 12px 0;text-align:left;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.life{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:112px}
+.life button{background:none;border-radius:0;font-size:26px;color:#fff8;font-weight:400}
+.life .minus{text-align:left;padding-left:14px}.life .plus{text-align:right;padding-right:14px}
+.life button:active{background:#ffffff14}
+.life b{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none;letter-spacing:-1px}
+.delta{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:15px;font-weight:700;color:var(--warn);pointer-events:none}
+.tile .info{background:#0003;border-radius:0;min-height:40px;font-size:13px;font-weight:500;color:var(--dim);padding:6px 10px;text-align:left}
+.tile .info .hot{color:var(--warn);font-weight:700}
+.tile.lethal .info .hot{color:#ff8b82}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+
+/* dice */
+.roll{background:var(--deep);border-radius:18px;min-height:170px;display:grid;place-items:center;text-align:center;padding:16px}
+.roll b{display:block;font-size:84px;line-height:1}
+.roll span{color:var(--dim)}
+.dice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.dice button{min-height:60px;font-size:18px}
+.dice .wide{grid-column:span 2}
+#rollHist{list-style:none;margin:12px 0 0;padding:0;color:var(--dim);font-size:15px}
+#rollHist li{padding:6px 0;border-bottom:1px solid var(--line)}
+
+/* mic */
+#go{width:100%;min-height:76px;font-size:22px;background:var(--ok);color:#0b2a1f}
 #go.stop{background:var(--rec);color:#fff}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .stat{background:var(--panel);border-radius:12px;padding:10px}
-.stat b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--dim)}
-#interim{min-height:3em;padding:12px;border-radius:12px;background:#0a2a1f;color:var(--dim);font-size:20px;line-height:1.3;font-style:italic}
+#interim{min-height:3em;padding:12px;border-radius:12px;background:var(--deep);color:var(--dim);font-size:19px;line-height:1.3;font-style:italic}
 #lines{margin:10px 0 0;padding:0;list-style:none;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-#lines li{padding:8px 2px;border-bottom:1px solid var(--line);font-size:18px}
-#lines li time{color:var(--dim);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}
+#lines li{padding:8px 2px;border-bottom:1px solid var(--line);font-size:17px}
+#lines time{color:var(--dim);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}
+#lines .who{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px}
 #lines li.mark{color:var(--warn);font-weight:600}
 #lines li.sys{color:var(--dim);font-size:14px}
-details{margin-top:14px;background:var(--panel);border-radius:12px;padding:10px 12px}
+details{margin-top:12px;background:var(--panel);border-radius:12px;padding:10px 12px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
 label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:15px}
-input{font:inherit;font-size:16px;width:6em;padding:8px;border-radius:10px;border:1px solid var(--line);background:#0a2a1f;color:var(--ink)}
-#log{font-size:13px;color:var(--dim);max-height:30vh;overflow-y:auto;margin:6px 0 0;padding:0;list-style:none}
+input{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ink)}
+label input{width:6em}
+#log{font-size:13px;color:var(--dim);max-height:34vh;overflow-y:auto;margin:6px 0 0;padding:0;list-style:none}
 #log li{padding:3px 0}
-.note{font-size:13px;color:var(--dim);margin:8px 0 0}
-#msg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--ink);color:#0b2a1f;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.note{font-size:13px;color:var(--dim);margin:10px 0 0}
+#nosupport{background:#5a1d17;border-radius:12px;padding:12px;margin-bottom:12px}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#08241acc;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px);gap:6px;z-index:5}
+nav.tabs button{background:none;color:var(--dim);min-height:50px}
+nav.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink)}
+
+/* sheet + dialogs */
+.scrim{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
+.scrim.show{display:flex}
+.sheet{background:var(--panel);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-height:88vh;overflow-y:auto}
+.box{background:var(--panel);border-radius:18px;padding:18px;max-width:340px;margin:auto}
+.box p{margin:0 0 14px}
+.sheet input.name{width:100%;font-size:20px;font-weight:600;margin-bottom:12px}
+.ctr{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,48px) 56px repeat(2,48px);align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ctr.small{grid-template-columns:minmax(0,1.4fr) 48px 56px 48px}
+.ctr span{font-size:15px}
+.ctr b{text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+.ctr button{min-height:44px;padding:0;background:var(--deep)}
+.ctr .warn{color:#ff8b82}
+.sheet h3{font-size:14px;color:var(--dim);margin:14px 0 2px;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pick button{background:color-mix(in srgb,var(--c) 45%,#0a2a1f)}
+#msg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:#0b2a1f;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:20}
 #msg.show{opacity:1}
-#confirm{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}
-#confirm.show{display:flex}
-#confirm div{background:var(--panel);border-radius:16px;padding:18px;max-width:340px}
-#confirm p{margin:0 0 14px}
-#confirm .row{grid-template-columns:1fr 1fr}
-#nosupport{display:none;background:#5a1d17;border-radius:12px;padding:12px;margin-bottom:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Mic test</h1>
-  <div class="light" id="light"><span class="dot"></span><span id="state">Off</span></div>
+  <h1 id="title">Table</h1>
+  <button class="pill" id="pill" aria-label="Turn the microphone on or off"><span class="dot"></span><span id="state">Mic off</span></button>
 </header>
 
-<div id="nosupport">This browser has no built-in speech recognition. Open this page in Safari on iPhone, over https.</div>
+<main>
+<section id="v-table">
+  <div class="turnbar">
+    <button class="act" id="activeBtn"><small id="turnNo">Turn 1</small><b id="activeName">Player 1</b></button>
+    <button class="mark" id="markT">Mark play</button>
+    <button class="next" id="nextTurn">Next turn</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="row2"><button id="undo">Undo</button><button id="newGame">New game</button></div>
+  <p class="note">Tap the left or right half of a life total for −1 or +1. Tap a name or the strip under it for commander damage, poison, monarch and renaming. Commander damage also takes that much life.</p>
+</section>
 
-<button id="go">Start listening</button>
+<section id="v-dice" hidden>
+  <div class="roll" aria-live="polite"><div><b id="rollVal">–</b><span id="rollWhat">Tap a die</span></div></div>
+  <div class="dice" id="diceBtns"></div>
+  <ul id="rollHist"></ul>
+</section>
 
-<div class="stats">
-  <div class="stat"><b id="sElapsed">0:00:00</b><span>Session</span></div>
-  <div class="stat"><b id="sUp">–</b><span>Time listening</span></div>
-  <div class="stat"><b id="sRestarts">0</b><span>Auto restarts</span></div>
-  <div class="stat"><b id="sGap">–</b><span>Longest gap</span></div>
-  <div class="stat"><b id="sErrors">0</b><span>Errors</span></div>
-  <div class="stat"><b id="sWords">0</b><span>Words heard</span></div>
-</div>
+<section id="v-mic" hidden>
+  <div id="nosupport" hidden>This browser has no built-in speech recognition. Open this page in Safari on iPhone, over https.</div>
+  <button id="go">Start listening</button>
+  <div class="stats">
+    <div class="stat"><b id="sElapsed">0:00:00</b><span>Session</span></div>
+    <div class="stat"><b id="sUp">–</b><span>Time listening</span></div>
+    <div class="stat"><b id="sRestarts">0</b><span>Auto restarts</span></div>
+    <div class="stat"><b id="sGap">–</b><span>Longest gap</span></div>
+    <div class="stat"><b id="sErrors">0</b><span>Errors</span></div>
+    <div class="stat"><b id="sWords">0</b><span>Words heard</span></div>
+  </div>
+  <div id="interim" aria-live="polite"></div>
+  <div class="row">
+    <button id="mark">Mark a play</button>
+    <button id="copy">Copy report</button>
+    <button id="share">Share / save</button>
+  </div>
+  <ul id="lines"></ul>
+  <details>
+    <summary>Game notes and battery</summary>
+    <label>Battery at start (%) <input id="batStart" inputmode="numeric" type="number" min="0" max="100"></label>
+    <label>Battery at end (%) <input id="batEnd" inputmode="numeric" type="number" min="0" max="100"></label>
+    <p class="note">Mode: <span id="mode"></span> · Screen awake: <span id="wake">not yet</span></p>
+    <p class="note">Tap "Mark play" each time anyone plays a card, so you can later count how many plays the transcript caught. Each heard line is tagged with whose turn it was.</p>
+  </details>
+  <details>
+    <summary>Event log</summary>
+    <ul id="log"></ul>
+  </details>
+  <div class="row" style="grid-template-columns:1fr"><button id="reset">New mic session</button></div>
+</section>
+</main>
 
-<div id="interim" aria-live="polite"></div>
-<div class="row">
-  <button id="mark">Mark a play</button>
-  <button id="copy">Copy report</button>
-  <button id="share">Share / save</button>
-</div>
-<ul id="lines"></ul>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="table" aria-selected="true">Table</button>
+  <button role="tab" data-v="dice" aria-selected="false">Dice</button>
+  <button role="tab" data-v="mic" aria-selected="false">Mic test</button>
+</nav>
 
-<details>
-  <summary>Game notes and battery</summary>
-  <label>Battery at start (%) <input id="batStart" inputmode="numeric" type="number" min="0" max="100"></label>
-  <label>Battery at end (%) <input id="batEnd" inputmode="numeric" type="number" min="0" max="100"></label>
-  <p class="note">Mode: <span id="mode"></span> · Screen awake: <span id="wake">not yet</span></p>
-  <p class="note">Tap "Mark a play" each time anyone plays a card, so you can later count how many plays the transcript caught.</p>
-</details>
-
-<details>
-  <summary>Event log</summary>
-  <ul id="log"></ul>
-</details>
-
-<div class="row" style="grid-template-columns:1fr">
-  <button id="reset">New session</button>
-</div>
-
-<div id="confirm" role="dialog" aria-modal="true"><div>
-  <p>Clear this session's transcript and log? Copy or share the report first if you want to keep it.</p>
-  <div class="row"><button id="cNo">Keep it</button><button id="cYes" style="background:var(--rec);color:#fff">Clear</button></div>
+<div class="scrim" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="scrim" id="confirm" style="align-items:center;padding:20px"><div class="box" role="dialog" aria-modal="true">
+  <p id="cMsg"></p>
+  <div class="row" style="grid-template-columns:1fr 1fr"><button id="cNo">Cancel</button><button id="cYes" style="background:var(--rec);color:#fff">OK</button></div>
 </div></div>
 <div id="msg" role="status"></div>
 
 <script>
 {
-const KEY = 'micTest.v1';
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL = ['#3d86d6', '#d6533a', '#d4a21c', '#8f5fd0'];
+const clock = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
+const dur = ms => { const s = Math.floor(ms/1000); return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+const secs = ms => ms < 60000 ? `${(ms/1000).toFixed(1)}s` : dur(ms);
+const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+let msgT = 0;
+const toast = t => { const m = $('msg'); m.textContent = t; m.classList.add('show'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('show'), 1800); };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let confirmFn = null;
+function ask(text, yes, fn) { $('cMsg').textContent = text; $('cYes').textContent = yes; confirmFn = fn; $('confirm').classList.add('show'); }
+$('cNo').onclick = () => $('confirm').classList.remove('show');
+$('cYes').onclick = () => { $('confirm').classList.remove('show'); confirmFn && confirmFn(); };
+
+/* ---------- game state ---------- */
+const GKEY = 'commander.game.v1';
+const freshGame = names => ({
+  players: [0,1,2,3].map(i => ({name: names ? names[i] : `Player ${i+1}`, life: 40, poison: 0, cmd: [0,0,0,0]})),
+  turn: 1, active: 0, first: 0, monarch: null, started: Date.now()
+});
+let G = load(GKEY, null) || freshGame();
+const saveG = () => store(GKEY, G);
+const undoStack = [];
+let lastUndoKey = '', lastUndoT = 0;
+function pushUndo(key) {
+  const now = Date.now();
+  if (key && key === lastUndoKey && now - lastUndoT < 1500) { lastUndoT = now; return; }
+  undoStack.push(JSON.stringify(G)); if (undoStack.length > 100) undoStack.shift();
+  lastUndoKey = key; lastUndoT = now;
+}
+
+// Coalesce rapid taps into one log line: "Sam life 40 → 34"
+const pend = {};
+function track(key, type, get, label) {
+  if (!pend[key]) pend[key] = {from: get(), fire() {
+    clearTimeout(this.t);
+    const to = get(), from = this.from;
+    delete pend[key];
+    if (to !== from) logEvent(type, `${label()} ${from} → ${to}`);
+  }};
+  clearTimeout(pend[key].t);
+  pend[key].t = setTimeout(() => { pend[key] && pend[key].fire(); renderTiles(); }, 2000);
+}
+const flushPending = () => { for (const k in pend) pend[k].fire(); };
+const pname = i => G.players[i].name;
+
+function setLife(i, d) {
+  track('life' + i, 'life', () => G.players[i].life, () => pname(i) + ' life');
+  G.players[i].life += d;
+}
+function act(i, kind, d, j) {
+  const p = G.players[i];
+  pushUndo(kind + i + (j ?? ''));
+  if (kind === 'life') setLife(i, d);
+  else if (kind === 'poison') {
+    track('poison' + i, 'poison', () => p.poison, () => pname(i) + ' poison');
+    p.poison = Math.max(0, p.poison + d);
+  } else if (kind === 'cmd') {
+    const nv = Math.max(0, p.cmd[j] + d), real = nv - p.cmd[j];
+    if (!real) return;
+    track('cmd' + i + j, 'commander damage', () => p.cmd[j], () => `${pname(j)} → ${pname(i)} commander damage`);
+    p.cmd[j] = nv;
+    setLife(i, -real);
+  }
+  saveG(); renderTiles(); if (sheetFor !== null) renderSheet();
+}
+
+function renderTurn() {
+  $('turnNo').textContent = `Turn ${G.turn}`;
+  $('activeName').textContent = pname(G.active);
+  $('activeBtn').style.setProperty('--c', COL[G.active]);
+}
+function renderTiles() {
+  $('tiles').innerHTML = G.players.map((p, i) => {
+    const maxCmd = Math.max(...p.cmd), from = p.cmd.indexOf(maxCmd);
+    const lethal = p.life <= 0 || maxCmd >= 21 || p.poison >= 10;
+    const bits = [];
+    if (G.monarch === i) bits.push('<span class="hot">Monarch</span>');
+    if (maxCmd) bits.push(`<span class="${maxCmd >= 21 ? 'hot' : ''}">Cmd ${maxCmd} from ${esc(pname(from))}</span>`);
+    if (p.poison) bits.push(`<span class="${p.poison >= 10 ? 'hot' : ''}">Poison ${p.poison}</span>`);
+    const pd = pend['life' + i], delta = pd ? p.life - pd.from : 0;
+    return `<div class="tile${i === G.active ? ' on' : ''}${lethal ? ' lethal' : ''}" style="--c:${COL[i]}">
+      <button class="nm" data-sheet="${i}">${esc(p.name)}</button>
+      <div class="life">
+        <button class="minus" data-i="${i}" data-d="-1" aria-label="${esc(p.name)} lose 1 life">−</button>
+        <button class="plus" data-i="${i}" data-d="1" aria-label="${esc(p.name)} gain 1 life">+</button>
+        <b>${p.life}</b>
+        <span class="delta">${delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) : ''}</span>
+      </div>
+      <button class="info" data-sheet="${i}">${bits.join(' · ') || 'Cmd damage · poison'}</button>
+    </div>`;
+  }).join('');
+  renderTurn();
+}
+$('tiles').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sheet) openSheet(+b.dataset.sheet);
+  else if (b.dataset.d) act(+b.dataset.i, 'life', +b.dataset.d);
+};
+
+/* ---------- player sheet ---------- */
+let sheetFor = null;
+function ctr(label, kind, val, j, big, warn) {
+  const btns = big
+    ? `<button data-k="${kind}" data-d="-5" ${j != null ? `data-j="${j}"` : ''}>−5</button><button data-k="${kind}" data-d="-1" ${j != null ? `data-j="${j}"` : ''}>−1</button><b class="${warn ? 'warn' : ''}">${val}</b><button data-k="${kind}" data-d="1" ${j != null ? `data-j="${j}"` : ''}>+1</button><button data-k="${kind}" data-d="5" ${j != null ? `data-j="${j}"` : ''}>+5</button>`
+    : `<button data-k="${kind}" data-d="-1" ${j != null ? `data-j="${j}"` : ''}>−</button><b class="${warn ? 'warn' : ''}">${val}</b><button data-k="${kind}" data-d="1" ${j != null ? `data-j="${j}"` : ''}>+</button>`;
+  return `<div class="ctr${big ? '' : ' small'}"><span>${label}</span>${btns}</div>`;
+}
+function renderSheet() {
+  const i = sheetFor, p = G.players[i];
+  const nameEl = $('pName');
+  const keepName = nameEl && document.activeElement === nameEl;
+  const body = `
+    ${ctr('Life', 'life', p.life, null, true, p.life <= 0)}
+    ${ctr('Poison', 'poison', p.poison, null, false, p.poison >= 10)}
+    <h3>Commander damage taken</h3>
+    ${G.players.map((q, j) => j === i ? '' : ctr('From ' + esc(q.name), 'cmd', p.cmd[j], j, true, p.cmd[j] >= 21)).join('')}
+    <div class="row" style="grid-template-columns:1fr 1fr;margin-top:14px">
+      <button data-k="monarch">${G.monarch === i ? 'Remove monarch' : 'Make monarch'}</button>
+      <button data-k="done" style="background:var(--ok);color:#0b2a1f">Done</button>
+    </div>`;
+  if (keepName) { $('sheetBody').innerHTML = body; return; }
+  $('sheet').innerHTML = `<input class="name" id="pName" value="${esc(p.name)}" aria-label="Player name" autocomplete="off" enterkeyhint="done"><div id="sheetBody">${body}</div>`;
+  $('pName').oninput = e => { p.name = e.target.value.slice(0, 24) || `Player ${i+1}`; saveG(); renderTiles(); };
+  $('pName').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+}
+function openSheet(i) { sheetFor = i; renderSheet(); $('sheetWrap').classList.add('show'); }
+function closeSheet() { sheetFor = null; $('sheetWrap').classList.remove('show'); }
+$('sheetWrap').onclick = e => {
+  if (e.target === $('sheetWrap')) return closeSheet();
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const k = b.dataset.k, i = sheetFor;
+  if (k === 'done') return closeSheet();
+  if (k === 'pickActive') { pushUndo(); G.active = +b.dataset.i; logEvent('turn', `Active player set to ${pname(G.active)}`); saveG(); renderTiles(); return closeSheet(); }
+  if (k === 'pickFirst') { pushUndo(); G.first = G.active = +b.dataset.i; G.turn = 1; logEvent('turn', `${pname(G.first)} goes first · turn 1`); saveG(); renderTiles(); return closeSheet(); }
+  if (k === 'monarch') {
+    pushUndo(); G.monarch = G.monarch === i ? null : i;
+    logEvent('monarch', G.monarch === null ? 'No monarch' : `${pname(i)} is the monarch`);
+    saveG(); renderTiles(); renderSheet(); return;
+  }
+  act(i, k, +b.dataset.d, b.dataset.j != null ? +b.dataset.j : undefined);
+};
+
+$('activeBtn').onclick = () => {
+  sheetFor = null;
+  const pick = k => G.players.map((p, i) => `<button data-k="${k}" data-i="${i}" style="--c:${COL[i]}">${esc(p.name)}</button>`).join('');
+  $('sheet').innerHTML = `<h2>Whose turn is it?</h2><div class="pick">${pick('pickActive')}</div>
+    <h3>Who went first? (resets to turn 1)</h3><div class="pick">${pick('pickFirst')}</div>
+    <div class="row" style="grid-template-columns:1fr;margin-top:14px"><button data-k="done">Close</button></div>`;
+  $('sheetWrap').classList.add('show');
+};
+$('nextTurn').onclick = () => {
+  pushUndo();
+  G.active = (G.active + 1) % 4;
+  if (G.active === G.first) G.turn++;
+  logEvent('turn', `Turn ${G.turn} · ${pname(G.active)}`);
+  saveG(); renderTiles();
+  toast(`${pname(G.active)}'s turn`);
+};
+$('undo').onclick = () => {
+  if (!undoStack.length) return toast('Nothing to undo');
+  flushPending();
+  G = JSON.parse(undoStack.pop()); lastUndoKey = '';
+  logEvent('undo'); saveG(); renderTiles(); toast('Undone');
+};
+$('newGame').onclick = () => ask('Start a new game? Life, commander damage and turns reset. Names and the mic session are kept.', 'New game', () => {
+  flushPending(); pushUndo();
+  G = freshGame(G.players.map(p => p.name));
+  logEvent('game', 'New game started'); saveG(); renderTiles(); toast('New game');
+});
+
+/* ---------- dice ---------- */
+const DICE = [['d4',4],['d6',6],['d8',8],['d10',10],['d12',12],['d20',20]];
+$('diceBtns').innerHTML = DICE.map(([n]) => `<button data-die="${n}">${n}</button>`).join('')
+  + '<button data-die="coin" class="wide">Coin flip</button><button data-die="first" class="wide">Random first player</button>';
+let hist = load('commander.dice.v1', []);
+const renderHist = () => { $('rollHist').innerHTML = hist.slice(0, 12).map(h => `<li>${clock(h.t)} · ${esc(h.what)}: <b>${esc(h.val)}</b></li>`).join(''); };
+$('diceBtns').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset.die; let val, what;
+  if (d === 'coin') { val = rnd(2) ? 'Heads' : 'Tails'; what = 'Coin'; }
+  else if (d === 'first') {
+    const i = rnd(4); val = pname(i); what = 'First player';
+    pushUndo(); G.first = G.active = i; G.turn = 1; saveG(); renderTiles();
+  } else { const n = DICE.find(x => x[0] === d)[1]; val = String(1 + rnd(n)); what = d; }
+  $('rollVal').textContent = val; $('rollWhat').textContent = what === 'First player' ? 'goes first · turn 1' : what;
+  $('rollVal').style.fontSize = val.length > 4 ? '44px' : '';
+  hist.unshift({t: Date.now(), what, val}); hist = hist.slice(0, 30); store('commander.dice.v1', hist); renderHist();
+  logEvent('dice', `${what}: ${val}`);
+};
+
+/* ---------- tabs ---------- */
+const TITLES = {table: 'Table', dice: 'Dice', mic: 'Mic test'};
+function show(v) {
+  for (const k in TITLES) $('v-' + k).hidden = k !== v;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  $('title').textContent = TITLES[v];
+  store('commander.tab', v);
+}
+document.querySelector('nav.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+
+/* ---------- mic test ---------- */
+const KEY = 'micTest.v1';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const WATCHDOG_MS = 30000;
-
 const fresh = () => ({
   id: Date.now().toString(36), created: Date.now(), firstStart: null, lastActive: null,
   listenMs: 0, restarts: 0, watchdogs: 0, errors: {}, longestGapMs: 0, words: 0, marks: 0,
   batStart: '', batEnd: '', lines: [], events: []
 });
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
-
+let S = load(KEY, null) || fresh();
 let rec = null, want = false, live = false, liveSince = 0, endedAt = 0, lastEvent = 0, wakeLock = null, saveT = 0;
-
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }, 300); };
-const clock = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit', second:'2-digit'});
-const dur = ms => { const s = Math.floor(ms/1000); return `${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
-const secs = ms => ms < 60000 ? `${(ms/1000).toFixed(1)}s` : dur(ms);
-const toast = t => { const m = $('msg'); m.textContent = t; m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 1800); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => store(KEY, S), 300); };
 const mode = navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'Home screen app' : 'Safari tab';
 
+const evText = e => `${clock(e.t)}  ${e.type}${e.detail ? ' – ' + e.detail : ''}`;
 function logEvent(type, detail = '') {
-  S.events.push({t: Date.now(), type, detail});
-  const li = document.createElement('li');
-  li.textContent = `${clock(Date.now())}  ${type}${detail ? ' – ' + detail : ''}`;
-  $('log').prepend(li);
+  const e = {t: Date.now(), type, detail};
+  S.events.push(e);
+  const li = document.createElement('li'); li.textContent = evText(e); $('log').prepend(li);
   save();
 }
 
-function addLine(text, kind = 'speech', t = Date.now(), store = true) {
-  if (store) S.lines.push({t, text, kind});
+function addLine(text, kind = 'speech', t = Date.now(), store = true, who) {
+  if (store) { who = who ?? pname(G.active); S.lines.push({t, text, kind, who}); }
   const li = document.createElement('li');
   li.className = kind;
   const tm = document.createElement('time'); tm.textContent = clock(t);
-  li.append(tm, document.createTextNode(text));
+  li.append(tm);
+  if (who && kind !== 'sys') { const w = document.createElement('span'); w.className = 'who'; w.textContent = who; li.append(w); }
+  li.append(document.createTextNode(text));
   $('lines').prepend(li);
   if (store) save();
 }
 
 function setLight(st) {
-  $('light').className = 'light ' + (st === 'Listening' ? 'on' : st === 'Restarting' ? 'restart' : '');
-  $('state').textContent = st;
+  $('pill').className = 'pill ' + (st === 'Listening' ? 'on' : st === 'Restarting' ? 'restart' : '');
+  $('state').textContent = st === 'Off' ? 'Mic off' : st;
   $('go').textContent = want ? 'Stop listening' : (S.firstStart ? 'Resume listening' : 'Start listening');
   $('go').classList.toggle('stop', want);
 }
@@ -168,10 +442,7 @@ function render() {
 
 function build() {
   const r = new SR();
-  r.lang = 'en-US';
-  r.continuous = true;
-  r.interimResults = true;
-  r.maxAlternatives = 1;
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   r.onstart = () => {
     live = true; liveSince = lastEvent = Date.now();
     if (endedAt) {
@@ -187,9 +458,8 @@ function build() {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i], text = res[0].transcript.trim();
-      if (res.isFinal) {
-        if (text) { addLine(text); S.words += text.split(/\s+/).length; }
-      } else interim += res[0].transcript;
+      if (res.isFinal) { if (text) { addLine(text); S.words += text.split(/\s+/).length; } }
+      else interim += res[0].transcript;
     }
     $('interim').textContent = interim;
   };
@@ -200,6 +470,7 @@ function build() {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       want = false;
       addLine('Microphone or speech recognition was refused. Check Settings › Safari › Microphone, and that Siri & Dictation is on.', 'sys');
+      toast('Microphone refused');
     }
   };
   r.onend = () => {
@@ -209,19 +480,19 @@ function build() {
     logEvent('stopped', want ? 'restarting' : 'by you');
     save();
     if (want) { setLight('Restarting'); setTimeout(startRec, 250); }
-    else { rec = null; setLight('Off'); release(); }
+    else { rec = null; setLight('Off'); }
   };
   return r;
 }
 
-function startRec(isRetry) {
+function startRec(isUser) {
   if (!want) return;
   try {
     rec = rec || build();
     rec.start();
-    if (isRetry !== 'user') S.restarts++;
+    if (isUser !== 'user') S.restarts++;
   } catch (err) {
-    if (err.name === 'InvalidStateError') return; // already running
+    if (err.name === 'InvalidStateError') return;
     logEvent('start failed', err.message);
     rec = null;
     setTimeout(() => startRec(), 1000);
@@ -230,44 +501,48 @@ function startRec(isRetry) {
 }
 
 async function wake() {
+  if (wakeLock) return;
   if (!('wakeLock' in navigator)) { $('wake').textContent = 'not supported here'; return; }
   try {
     wakeLock = await navigator.wakeLock.request('screen');
     $('wake').textContent = 'yes';
-    wakeLock.addEventListener('release', () => { $('wake').textContent = 'released'; });
-  } catch (err) { $('wake').textContent = 'refused (' + err.name + ')'; logEvent('screen awake refused', err.name); }
+    wakeLock.addEventListener('release', () => { wakeLock = null; $('wake').textContent = 'released'; });
+  } catch (err) { $('wake').textContent = 'refused (' + err.name + ')'; }
 }
-function release() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+// Keep the screen on whenever the app is in use, not only while listening.
+document.addEventListener('pointerdown', wake, {passive: true});
 
-$('go').onclick = () => {
+function toggleMic() {
   if (!SR) { toast('No speech recognition in this browser'); return; }
-  if (want) {
-    want = false;
-    try { rec && rec.stop(); } catch {}
-    setLight('Off');
-    return;
-  }
+  if (want) { want = false; try { rec && rec.stop(); } catch {} setLight('Off'); return; }
   want = true;
   if (!S.firstStart) { S.firstStart = Date.now(); addLine(`Session started · ${mode}`, 'sys'); }
   else addLine('Resumed by you', 'sys');
   setLight('Restarting');
   startRec('user');
   wake();
-};
+}
+$('go').onclick = toggleMic;
+$('pill').onclick = toggleMic;
 
-$('mark').onclick = () => { S.marks++; addLine(`Play marked (#${S.marks})`, 'mark'); toast(`Marked play #${S.marks}`); };
+function mark() { S.marks++; addLine(`Play marked (#${S.marks})`, 'mark'); toast(`Marked play #${S.marks} · ${pname(G.active)}`); }
+$('mark').onclick = mark;
+$('markT').onclick = mark;
 
 function report() {
   const span = S.firstStart ? (S.lastActive || Date.now()) - S.firstStart : 0;
   const listen = S.listenMs + (live ? Date.now() - liveSince : 0);
   const errs = Object.entries(S.errors).map(([k, v]) => `${k} ×${v}`).join(', ') || 'none';
   const bat = S.batStart !== '' && S.batEnd !== '' ? `${S.batStart}% → ${S.batEnd}% (${S.batStart - S.batEnd} points)` : 'not recorded';
-  const ua = navigator.userAgent;
+  const game = G.players.map((p, i) => {
+    const cmd = p.cmd.map((c, j) => c ? `${pname(j)} ${c}` : '').filter(Boolean).join(', ');
+    return `${p.name}: life ${p.life}${p.poison ? `, poison ${p.poison}` : ''}${cmd ? `, commander damage taken (${cmd})` : ''}${G.monarch === i ? ', monarch' : ''}`;
+  });
   return [
     'COMMANDER MIC TEST REPORT',
     `Session ${S.id} · ${S.firstStart ? new Date(S.firstStart).toLocaleString() : 'not started'}`,
     `Mode: ${mode}`,
-    `Device: ${ua}`,
+    `Device: ${navigator.userAgent}`,
     `Session length: ${dur(span)}`,
     `Time listening: ${dur(listen)} (${span ? Math.round(listen / span * 100) : 0}%)`,
     `Auto restarts: ${S.restarts} · watchdog restarts: ${S.watchdogs}`,
@@ -276,11 +551,14 @@ function report() {
     `Words heard: ${S.words} · plays marked: ${S.marks}`,
     `Battery: ${bat}`,
     '',
-    'TRANSCRIPT',
-    ...S.lines.map(l => `${clock(l.t)}  ${l.kind === 'mark' ? '>> ' : l.kind === 'sys' ? '-- ' : ''}${l.text}`),
+    `GAME (turn ${G.turn}, ${pname(G.active)} active)`,
+    ...game,
+    '',
+    'TRANSCRIPT (time, whose turn, text)',
+    ...S.lines.map(l => `${clock(l.t)}  ${l.kind === 'sys' ? '-- ' : `[${l.who || '?'}] `}${l.kind === 'mark' ? '>> ' : ''}${l.text}`),
     '',
     'EVENTS',
-    ...S.events.map(e => `${clock(e.t)}  ${e.type}${e.detail ? ' – ' + e.detail : ''}`)
+    ...S.events.map(evText)
   ].join('\n');
 }
 
@@ -288,7 +566,6 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(report()); toast('Report copied'); }
   catch { toast('Copy was blocked. Try Share.'); }
 };
-
 $('share').onclick = async () => {
   const text = report();
   const name = `mic-test-${new Date().toISOString().slice(0, 10)}-${S.id}.txt`;
@@ -308,17 +585,14 @@ $('batStart').value = S.batStart; $('batEnd').value = S.batEnd;
 $('batStart').oninput = e => { S.batStart = e.target.value; save(); };
 $('batEnd').oninput = e => { S.batEnd = e.target.value; save(); };
 
-$('reset').onclick = () => $('confirm').classList.add('show');
-$('cNo').onclick = () => $('confirm').classList.remove('show');
-$('cYes').onclick = () => {
+$('reset').onclick = () => ask("Clear this mic session's transcript and log? Copy or share the report first if you want to keep it. The game is kept.", 'Clear', () => {
   want = false; try { rec && rec.abort(); } catch {}
   rec = null; live = false; endedAt = 0;
   S = fresh(); save();
   $('lines').innerHTML = ''; $('log').innerHTML = ''; $('interim').textContent = '';
   $('batStart').value = ''; $('batEnd').value = '';
-  $('confirm').classList.remove('show');
-  setLight('Off'); render(); toast('New session');
-};
+  setLight('Off'); render(); toast('New mic session');
+});
 
 // Watchdog: Safari can go quiet without firing "end". If nothing has come in for a while, force a restart.
 setInterval(() => {
@@ -333,18 +607,19 @@ setInterval(() => {
 
 document.addEventListener('visibilitychange', () => {
   logEvent(document.hidden ? 'page hidden' : 'page visible');
-  if (!document.hidden && want) {
-    wake();
-    if (!live) startRec();
-  }
+  if (document.hidden) { wakeLock = null; return; }
+  wake();
+  if (want && !live) startRec();
 });
 
-// Restore saved session on load (listening needs a tap to begin again).
+/* ---------- start ---------- */
 $('mode').textContent = mode;
-for (const l of S.lines) addLine(l.text, l.kind, l.t, false);
-for (const e of S.events) { const li = document.createElement('li'); li.textContent = `${clock(e.t)}  ${e.type}${e.detail ? ' – ' + e.detail : ''}`; $('log').prepend(li); }
-if (S.firstStart) addLine('Page reloaded. Tap Resume listening to continue.', 'sys', Date.now(), false);
-if (!SR) $('nosupport').style.display = 'block';
+for (const l of S.lines) addLine(l.text, l.kind, l.t, false, l.who);
+for (const e of S.events) { const li = document.createElement('li'); li.textContent = evText(e); $('log').prepend(li); }
+if (S.firstStart) addLine('Page reloaded. Tap the mic button to keep listening.', 'sys', Date.now(), false);
+$('nosupport').hidden = !!SR;
+renderTiles(); renderHist();
+show(load('commander.tab', 'table'));
 setLight('Off');
 render();
 }
